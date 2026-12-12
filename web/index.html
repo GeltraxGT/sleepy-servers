@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sleepy Servers — energy-aware backend simulation</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="description" content="Interactive simulation of a server farm that sleeps, wakes on demand, batches requests by wake budget, and schedules carbon-aware work.">
 <style>
   :root{
@@ -226,7 +227,7 @@
       <li>Carbon intensity is an assumed diurnal curve between about 240 and
         480 g/kWh, highest in the evening. With carbon-aware deferral on,
         carbon-aware requests (40% of traffic) do not trigger or fund a wake above
-        420 g/kWh unless their wait deadline is about to expire — that
+        400 g/kWh unless their wait deadline is about to expire — that
         deadline override is counted too.</li>
       <li>The always-on baseline runs all eight servers all day under the same
         demand, so the savings shown are against that baseline, not against
