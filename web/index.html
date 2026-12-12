@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sleepy Servers — energy-aware backend simulation</title>
+<meta name="description" content="Interactive simulation of a server farm that sleeps, wakes on demand, batches requests by wake budget, and schedules carbon-aware work.">
+<style>
+  :root{
+    --bg:#f4f1e8; --panel:#fffdf6; --ink:#1d2419; --muted:#5c6656;
+    --line:#d8d2c0; --accent:#2e6b34; --accent-ink:#ffffff;
+    --warn:#8a5a00; --bad:#9c2b1e; --sleep:#e7e4da; --wake:#f3e2b3;
+    --focus:#1455d9; --radius:10px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#161a15; --panel:#20261e; --ink:#eef2e6; --muted:#a9b39e;
+      --line:#394233; --accent:#7fc97f; --accent-ink:#12240f;
+      --warn:#e8b64c; --bad:#ff9a8a; --sleep:#262b24; --wake:#3d3419;
+      --focus:#8ab4ff; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    line-height:1.45}
+  main{max-width:1080px;margin:0 auto;padding:20px 16px 48px}
+  h1{font-size:1.7rem;margin:.2em 0 .1em}
+  h2{font-size:1.05rem;margin:0 0 .5em}
+  p{margin:.4em 0}
+  .lede{color:var(--muted);max-width:72ch}
+  .badge{display:inline-block;border:1px solid var(--line);border-radius:999px;
+    padding:.1em .7em;font-size:.8rem;font-weight:600;background:var(--panel)}
+  .panel{background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--radius);padding:14px 16px;margin:14px 0}
+  .grid{display:grid;gap:12px}
+  .farm{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
+  .counters{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .server{border:1px solid var(--line);border-radius:var(--radius);
+    padding:10px;background:var(--panel);transition:opacity .6s ease,background .6s ease}
+  .server .name{font-weight:700}
+  .server .status{font-weight:700;letter-spacing:.02em}
+  .server .meta{font-size:.82rem;color:var(--muted)}
+  .server[data-state="asleep"]{background:var(--sleep);opacity:.62}
+  .server[data-state="waking"]{background:var(--wake)}
+  .server[data-state="awake"] .status{color:var(--accent)}
+  .server[data-state="waking"] .status{color:var(--warn)}
+  .server[data-state="asleep"] .status{color:var(--muted)}
+  .bar{height:8px;border:1px solid var(--line);border-radius:4px;overflow:hidden;margin-top:6px}
+  .bar>i{display:block;height:100%;background:var(--accent);width:0%}
+  .bar.batch>i{background:var(--warn)}
+  .counter .value{font-size:1.35rem;font-weight:700;font-variant-numeric:tabular-nums}
+  .counter .label{font-size:.82rem;color:var(--muted)}
+  .counter .sub{font-size:.82rem}
+  .controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:end}
+  .control{display:flex;flex-direction:column;gap:4px}
+  .control label{font-size:.85rem;font-weight:600}
+  button,select,input[type="range"]{font:inherit;color:inherit}
+  button{background:var(--accent);color:var(--accent-ink);border:1px solid var(--accent);
+    border-radius:8px;padding:.45em 1em;font-weight:600;cursor:pointer}
+  button.secondary{background:var(--panel);color:var(--ink);border-color:var(--line)}
+  select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.4em}
+  input[type="checkbox"]{width:1.15em;height:1.15em;accent-color:var(--accent)}
+  .check{flex-direction:row;align-items:center;gap:8px;padding-bottom:.45em}
+  :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+  .clock{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}
+  .row{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline}
+  canvas{width:100%;height:140px;display:block}
+  .assumptions{font-size:.9rem;color:var(--muted)}
+  .assumptions li{margin:.2em 0}
+  #loading{position:fixed;inset:0;background:var(--bg);color:var(--ink);
+    display:flex;align-items:center;justify-content:center;font-size:1.1rem;
+    font-weight:600;z-index:10;text-align:center;padding:20px}
+  #loading[hidden]{display:none}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;
+    clip:rect(0 0 0 0);white-space:nowrap}
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{transition:none !important;animation:none !important}
+  }
+</style>
+</head>
+<body>
+<div id="loading" role="status">Loading simulation…</div>
+<main>
+  <span class="badge">Simulation — stated assumptions, not measured hardware</span>
+  <h1>Sleepy Servers</h1>
+  <p class="lede">An energy-aware backend protocol, simulated over one day: eight
+    servers sleep when demand is low, wake on demand after a wake latency, and
+    requests carry a <strong>wake budget</strong> — a wake only happens when a
+    batched group of waiting requests can jointly afford its energy cost.
+    Carbon-aware requests can be deferred while grid carbon intensity is high.
+    Every number below comes from the assumptions listed at the bottom of this
+    page; nothing here is measured from real machines.</p>
+
+  <section class="panel" aria-labelledby="controls-h">
+    <h2 id="controls-h">Controls</h2>
+    <div class="controls">
+      <div class="control">
+        <label for="play-btn">Simulation</label>
+        <span>
+          <button id="play-btn" type="button">Pause</button>
+          <button id="restart-btn" type="button" class="secondary">Restart day</button>
+        </span>
+      </div>
+      <div class="control">
+        <label for="speed">Speed</label>
+        <select id="speed">
+          <option value="60">1 minute per second</option>
+          <option value="300" selected>5 minutes per second</option>
+          <option value="1200">20 minutes per second</option>
+        </select>
+      </div>
+      <div class="control">
+        <label for="policy">Policy</label>
+        <select id="policy">
+          <option value="always-on">Always-on (baseline behaviour)</option>
+          <option value="sleepy" selected>Sleepy (sleep + wake budgets)</option>
+          <option value="sleepy-carbon">Sleepy + carbon-aware</option>
+        </select>
+      </div>
+      <div class="control">
+        <label for="batch-window">Batch window: <output id="batch-window-out" for="batch-window">20 s</output></label>
+        <input id="batch-window" type="range" min="0" max="60" step="5" value="20"
+               aria-describedby="batch-help">
+      </div>
+      <div class="control check">
+        <input id="carbon-toggle" type="checkbox">
+        <label for="carbon-toggle">Carbon-aware deferral</label>
+      </div>
+    </div>
+    <p id="batch-help" class="assumptions">The batch window is how long waiting
+      requests collect before the farm pays to wake a server, so the wake cost
+      can be split across the batch. Longer windows save energy and add latency.
+      Changing policy, batch window, or the carbon toggle restarts the day so
+      comparisons stay honest.</p>
+    <p id="motion-note" class="assumptions" hidden>Reduced motion is on in your
+      system settings, so the simulation starts paused and transitions are
+      disabled. Press Play when you are ready.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="now-h">
+    <h2 id="now-h" class="sr-only">Current state</h2>
+    <div class="row">
+      <span class="clock" id="clock">00:00</span>
+      <span id="phase">Night — low demand</span>
+      <span>Demand: <strong id="demand">0 req/s</strong></span>
+      <span>Grid carbon: <strong id="carbon-now">– g/kWh</strong></span>
+      <span id="day-status">Day in progress</span>
+    </div>
+    <canvas id="chart" width="1000" height="140" role="img"
+      aria-label="Chart of request demand and awake servers over the simulated day"></canvas>
+    <p class="assumptions">Chart: request demand (line) and awake servers (steps)
+      across the 24-hour simulated day.</p>
+  </section>
+
+  <section aria-labelledby="farm-h">
+    <h2 id="farm-h">Server farm (8 servers)</h2>
+    <div class="grid farm" id="farm"></div>
+    <p class="assumptions">Each server states its status in words — Awake,
+      Waking, or Asleep — not by colour alone.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="batch-h">
+    <h2 id="batch-h">Batching window</h2>
+    <p id="batch-status">No requests are waiting for a wake.</p>
+    <div class="bar batch" aria-hidden="true"><i id="batch-bar"></i></div>
+    <p class="assumptions" id="batch-detail">When demand exceeds awake capacity,
+      requests wait here for the batch window while their wake budgets pool
+      toward the 900 J cost of waking one server.</p>
+  </section>
+
+  <section aria-labelledby="counters-h">
+    <h2 id="counters-h">Energy, carbon, and latency so far</h2>
+    <div class="grid counters">
+      <div class="panel counter">
+        <div class="label">Energy used</div>
+        <div class="value" id="energy">0.00 kWh</div>
+        <div class="sub" id="energy-vs">Always-on baseline: 0.00 kWh</div>
+      </div>
+      <div class="panel counter">
+        <div class="label">Carbon emitted</div>
+        <div class="value" id="carbon">0 g</div>
+        <div class="sub" id="carbon-vs">Always-on baseline: 0 g</div>
+      </div>
+      <div class="panel counter">
+        <div class="label">Mean latency</div>
+        <div class="value" id="latency-mean">–</div>
+        <div class="sub" id="latency-p95">p95: –</div>
+      </div>
+      <div class="panel counter">
+        <div class="label">Requests served / dropped</div>
+        <div class="value" id="served">0 / 0</div>
+        <div class="sub" id="dropped-detail">Dropped: 0 low-budget, 0 waited too long</div>
+      </div>
+      <div class="panel counter">
+        <div class="label">Server wakes</div>
+        <div class="value" id="wakes">0</div>
+        <div class="sub" id="wake-detail">Wake energy: 0 J · batched rides: 0</div>
+      </div>
+      <div class="panel counter">
+        <div class="label">Carbon deferral episodes</div>
+        <div class="value" id="deferrals">0</div>
+        <div class="sub" id="deferral-detail">Deadline overrides: 0</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="assumptions-h">
+    <h2 id="assumptions-h">Stated assumptions</h2>
+    <ul class="assumptions">
+      <li>Honestly labelled simulation: a self-contained model in your browser,
+        mirroring the protocol rules — no real servers, no measured hardware,
+        no network calls.</li>
+      <li>Per server: 65 W idle, 180 W busy (power scales linearly with
+        utilisation between the two), 4 W asleep, 900 J and 8 s to wake,
+        capacity 50 requests/second, sleeps after 60 s unneeded.</li>
+      <li>Demand is a seeded diurnal curve: roughly 15 req/s overnight, about
+        260 req/s at midday, a late-afternoon valley, then an evening peak of
+        about 170 req/s — so one server can cover the night, about six are
+        needed at midday, and the evening peak arrives while grid carbon is
+        at its highest. The same seed replays the same day.</li>
+      <li>Wake budgets (simplified): 70% of requests carry 300 J, 20% carry
+        100 J, 10% are low-budget at 10 J. A wake is charged only when the
+        pooled budgets of a batch cover 900 J with each contributor's equal
+        share within its own budget; low-budget requests ride a wake others
+        paid for (counted as batched rides) or are dropped when their maximum
+        wait (30–120 s) expires. Drops are counted, never hidden.</li>
+      <li>Carbon intensity is an assumed diurnal curve between about 240 and
+        480 g/kWh, highest in the evening. With carbon-aware deferral on,
+        carbon-aware requests (40% of traffic) do not trigger or fund a wake above
+        420 g/kWh unless their wait deadline is about to expire — that
+        deadline override is counted too.</li>
+      <li>The always-on baseline runs all eight servers all day under the same
+        demand, so the savings shown are against that baseline, not against
+        zero.</li>
+    </ul>
+  </section>
+
+  <p class="sr-only" aria-live="polite" id="live-summary"></p>
+  <noscript><p class="panel">This simulation needs JavaScript; the assumptions
+    above describe the model it runs.</p></noscript>
+</main>
+<script src="sleepy.js"></script>
+</body>
+</html>
