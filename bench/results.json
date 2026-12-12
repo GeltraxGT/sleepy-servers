@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "placeholder": true,
+  "workload": "diurnal",
+  "params": {
+    "n_servers": 4,
+    "hours": 24.0,
+    "seed": 42
+  },
+  "assumptions": "Simulation under the stated energy assumptions in SPEC.md section 10 (idle 65 W, busy 180 W, sleep 4 W, wake 900 J / 8 s); not measured hardware.",
+  "policies": [
+    {
+      "policy": "always-on",
+      "served_fraction": null,
+      "energy_j": null,
+      "energy_kwh": null,
+      "carbon_g": null,
+      "served": null,
+      "dropped": null,
+      "mean_latency_s": null,
+      "p95_latency_s": null,
+      "wakes": null,
+      "wake_energy_j": null,
+      "server_awake_fraction": null
+    },
+    {
+      "policy": "sleepy",
+      "served_fraction": null,
+      "energy_j": null,
+      "energy_kwh": null,
+      "carbon_g": null,
+      "served": null,
+      "dropped": null,
+      "mean_latency_s": null,
+      "p95_latency_s": null,
+      "wakes": null,
+      "wake_energy_j": null,
+      "server_awake_fraction": null
+    },
+    {
+      "policy": "sleepy-carbon",
+      "served_fraction": null,
+      "energy_j": null,
+      "energy_kwh": null,
+      "carbon_g": null,
+      "served": null,
+      "dropped": null,
+      "mean_latency_s": null,
+      "p95_latency_s": null,
+      "wakes": null,
+      "wake_energy_j": null,
+      "server_awake_fraction": null
+    }
+  ],
+  "deltas_vs_always_on": {}
+}
