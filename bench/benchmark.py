@@ -20,6 +20,8 @@ import json
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 SCHEMA_VERSION = 1
 POLICIES = ("always-on", "sleepy", "sleepy-carbon")
 JOULES_PER_KWH = 3_600_000.0

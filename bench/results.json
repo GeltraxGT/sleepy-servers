@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "placeholder": true,
+  "placeholder": false,
   "workload": "diurnal",
   "params": {
     "n_servers": 4,
@@ -11,46 +11,59 @@
   "policies": [
     {
       "policy": "always-on",
-      "served_fraction": null,
-      "energy_j": null,
-      "energy_kwh": null,
-      "carbon_g": null,
-      "served": null,
-      "dropped": null,
-      "mean_latency_s": null,
-      "p95_latency_s": null,
-      "wakes": null,
-      "wake_energy_j": null,
-      "server_awake_fraction": null
+      "energy_j": 25746510.207503542,
+      "energy_kwh": 7.151808390973206,
+      "carbon_g": 2605.5068229261033,
+      "served": 1427880,
+      "dropped": 0,
+      "served_fraction": 1.0,
+      "mean_latency_s": 0.9995088690832089,
+      "p95_latency_s": 1.5398081640151884,
+      "wakes": 0,
+      "wake_energy_j": 0.0,
+      "server_awake_fraction": 1.0
     },
     {
       "policy": "sleepy",
-      "served_fraction": null,
-      "energy_j": null,
-      "energy_kwh": null,
-      "carbon_g": null,
-      "served": null,
-      "dropped": null,
-      "mean_latency_s": null,
-      "p95_latency_s": null,
-      "wakes": null,
-      "wake_energy_j": null,
-      "server_awake_fraction": null
+      "energy_j": 14825403.379984928,
+      "energy_kwh": 4.118167605551369,
+      "carbon_g": 1645.8097218565288,
+      "served": 1427880,
+      "dropped": 0,
+      "served_fraction": 1.0,
+      "mean_latency_s": 1.000003780145084,
+      "p95_latency_s": 1.5400239325700982,
+      "wakes": 3,
+      "wake_energy_j": 2700.0,
+      "server_awake_fraction": 0.48176273017619037
     },
     {
       "policy": "sleepy-carbon",
-      "served_fraction": null,
-      "energy_j": null,
-      "energy_kwh": null,
-      "carbon_g": null,
-      "served": null,
-      "dropped": null,
-      "mean_latency_s": null,
-      "p95_latency_s": null,
-      "wakes": null,
-      "wake_energy_j": null,
-      "server_awake_fraction": null
+      "energy_j": 14825403.379984928,
+      "energy_kwh": 4.118167605551369,
+      "carbon_g": 1645.8097218565288,
+      "served": 1427880,
+      "dropped": 0,
+      "served_fraction": 1.0,
+      "mean_latency_s": 1.000003780145084,
+      "p95_latency_s": 1.5400239325700982,
+      "wakes": 3,
+      "wake_energy_j": 2700.0,
+      "server_awake_fraction": 0.48176273017619037
     }
   ],
-  "deltas_vs_always_on": {}
+  "deltas_vs_always_on": {
+    "always-on": {
+      "energy_kwh_delta_pct": 0.0,
+      "carbon_g_delta_pct": 0.0
+    },
+    "sleepy": {
+      "energy_kwh_delta_pct": -42.417814062955124,
+      "carbon_g_delta_pct": -36.833413469698414
+    },
+    "sleepy-carbon": {
+      "energy_kwh_delta_pct": -42.417814062955124,
+      "carbon_g_delta_pct": -36.833413469698414
+    }
+  }
 }

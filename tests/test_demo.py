@@ -35,7 +35,9 @@ class DemoFilesTest(unittest.TestCase):
             self.assertNotRegex(text, r"""(?:src|href)\s*=\s*["']//""", name)
         # The only script loaded is the local simulation; no stylesheets/fonts.
         self.assertIn('<script src="sleepy.js"></script>', self.html)
-        self.assertNotIn("<link", self.html)
+        # Only link allowed: the local favicon.
+        self.assertEqual(self.html.count("<link"), 1)
+        self.assertIn('<link rel="icon" href="favicon.svg"', self.html)
         self.assertNotIn("fetch(", self.js)
         self.assertNotIn("XMLHttpRequest", self.js)
 

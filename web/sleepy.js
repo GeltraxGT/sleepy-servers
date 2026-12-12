@@ -11,7 +11,7 @@ var SPEC = {
   wakeEnergyJ: 900, wakeLatencyS: 8,
   capacityRps: 50, sleepAfterS: 60,
   nServers: 8, horizonS: 86400,
-  carbonThreshold: 420 /* g/kWh */
+  carbonThreshold: 400 /* g/kWh */
 };
 
 /* Seeded RNG (mulberry32): same seed replays the same day. */
